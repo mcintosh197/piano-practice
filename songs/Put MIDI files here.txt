@@ -1,0 +1,5 @@
+Save or move MIDI files (.mid / .midi) into this folder and they appear in the
+Piano Practice song list under "My songs folder".
+
+Tip: the file name becomes the song's name in the list, so rename files like
+"Comptine d'un autre ete - Yann Tiersen.mid" before moving them here.

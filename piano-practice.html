@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piano Practice</title>
+<style>
+:root{
+  --bg:#14161c; --panel:#1d2029; --text:#e8eaf0; --muted:#9aa0ae; --accent:#4da3ff;
+  --target:#3b8cff; --good:#2ecc71; --bad:#ff4d4d; --border:#2c303b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+h1{font-size:18px;margin:0 8px 0 0}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:#666;flex:none}
+.dot.on{background:var(--good)} .dot.off{background:var(--bad)}
+main{padding:16px;max-width:1500px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+select,button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button.primary,button.on{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+label{color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=file]{display:none}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.prompt{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:64px}
+.prompt .lead{font-size:20px;color:var(--muted)}
+.chip{font-size:30px;font-weight:700;padding:4px 16px;border-radius:10px;background:var(--target);color:#fff}
+.chip.hit{background:var(--good)}
+.big{font-size:26px;font-weight:700}
+.upcoming{color:var(--muted);margin-top:8px;font-size:16px;min-height:22px}
+.upcoming b{color:var(--text);font-weight:600}
+.stats{display:flex;gap:18px;color:var(--muted);margin:10px 0 6px;flex-wrap:wrap}
+.stats span b{color:var(--text)}
+.progress{height:10px;background:#0e1015;border-radius:5px;overflow:hidden;cursor:pointer}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .15s}
+.tracks{display:flex;flex-wrap:wrap;gap:14px}
+.kbd{position:relative;height:210px;background:#000;border-radius:8px;user-select:none;touch-action:none;overflow:hidden;border:2px solid #000}
+.key{position:absolute;top:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;border-radius:0 0 4px 4px;transition:background .06s}
+.white{height:100%;background:#f4f4f2;border:1px solid #888;color:#777;z-index:1}
+.black{height:62%;background:#1b1b1b;border:1px solid #000;color:#ddd;z-index:2;font-size:8px}
+.white.down{background:#c5cad4} .black.down{background:#4a4a4a}
+.key.next{box-shadow:inset 0 -46px 0 0 rgba(77,163,255,.35)}
+.key.target{background:var(--target);color:#fff;font-weight:700}
+.key.hit{background:var(--good);color:#fff}
+.key.good{background:var(--good)!important}
+.key.bad{background:var(--bad)!important;color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:10px}
+.hint kbd{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:0 5px;font:inherit}
+.fall{display:block;width:100%;height:320px;background:#0b0d12;border:2px solid #000;border-bottom:none;border-radius:8px 8px 0 0;cursor:ns-resize}
+.fall + .kbd{border-radius:0 0 8px 8px}
+.seekrow{display:flex;align-items:center;gap:12px;margin-top:6px}
+.seekrow input{flex:1;accent-color:var(--accent);cursor:pointer}
+.seekrow span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+button.looping{border-color:var(--good);color:var(--good)}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{border-radius:8px 8px 0 0;border-bottom:none;color:var(--muted)}
+.tabs button.active{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:34px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .1s,background .1s}
+.drop:hover,.drop.over{border-color:var(--accent);background:#4da3ff11}
+.drop b{color:var(--text);font-size:18px;display:block;margin-bottom:6px}
+.bar{height:12px;background:#0e1015;border-radius:6px;overflow:hidden;margin:12px 0 6px}
+.bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.roll{width:100%;height:240px;display:block;background:#0e1015;border-radius:8px;cursor:pointer;margin:12px 0}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+input[type=text]{background:#0e1015;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;min-width:min(420px,100%)}
+.err{color:var(--bad)}
+.ok{color:var(--good)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎹 Piano Practice</h1>
+  <div class="status"><span id="dot" class="dot"></span><span id="statusText">Connecting to piano…</span></div>
+  <select id="inputSel" title="Piano (MIDI input)"></select>
+  <button id="soundBtn" class="primary" hidden>🔈 Click to turn on sound</button>
+  <nav class="tabs">
+    <button data-tab="practiceTab" class="active">🎹 Practice</button>
+    <button data-tab="convertTab">🎙️ Converter</button>
+  </nav>
+</header>
+
+<main id="practiceTab">
+  <div class="row">
+    <select id="songSel"></select>
+    <button id="loadBtn">Load MIDI file…</button>
+    <input id="fileIn" type="file" accept=".mid,.midi">
+    <button id="listenBtn" class="primary">▶ Listen</button>
+    <button id="backBtn" title="Back one step (←)">⟵ Back</button>
+    <button id="skipBtn" title="Skip one step (→)">Skip ⟶</button>
+    <button id="restartBtn">↺ Restart</button>
+  </div>
+  <div class="row">
+    <label title="How many notes of a chord you must play before the song moves on">🎯 Move on when I play
+      <select id="strict">
+        <option value="all">every note</option>
+        <option value="most">most notes (can miss one in a big chord)</option>
+        <option value="easy">about half the notes</option>
+      </select></label>
+    <label>Listen speed <input id="tempo" type="range" min="25" max="150" step="5" value="100"> <span id="tempoVal">100%</span></label>
+    <label title="Plays what you play on the piano through this computer's sound output, e.g. Bluetooth earphones. Turn the piano's own volume down. The Listen demo plays here too; untick it to hear the demo on the piano's speakers."><input id="hearOnPc" type="checkbox"> 🎧 Hear my piano through the computer</label>
+    <label title="Which piano recording the computer plays">🎹 Piano tone <select id="tone">
+      <option value="classic">Classic grand (recommended)</option><option value="original">Original app piano</option>
+      <option value="warm">Warm &amp; soft</option><option value="bright">Bright concert grand</option></select></label>
+    <label>🔊 Volume <input id="volume" type="range" min="0" max="1000" step="10" value="200"> <span id="volumeVal">200%</span></label>
+    <button id="sustainBtn" title="Lets each note ring on and fade gently after you lift the key (shortcut: P)">Sustain pedal: Off</button>
+    <!-- LED strip over the piano (Raspberry Pi). Kept to just an emoji on purpose: it's a surprise in demos.
+         Play now: blue = right hand, red = left · dark once played · "coming next" lights switched off (LED_SHOW_NEXT) -->
+    <label><input id="ledStrip" type="checkbox"> 💡 <span id="ledState"></span></label>
+    <button id="ledReset" type="button" title="Reset the lights" hidden>🔄</button>
+  </div>
+  <div id="trackPanel" class="panel" hidden>
+    <div style="margin-bottom:8px;color:var(--muted)">Tracks to practise (untick one to practise a single hand):</div>
+    <div id="tracks" class="tracks"></div>
+  </div>
+
+  <div class="panel">
+    <div id="prompt" class="prompt"></div>
+    <div id="upcoming" class="upcoming"></div>
+    <div class="stats">
+      <span>Step <b id="stepNo">0</b> of <b id="stepTotal">0</b></span>
+      <span>Mistakes <b id="mistakes">0</b></span>
+      <span>Time <b id="timer">0:00</b></span>
+    </div>
+    <div class="seekrow">
+      <input id="seek" type="range" min="0" max="0" value="0" title="Drag to go to any part of the song">
+      <span id="seekTime">0:00 / 0:00</span>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <button id="loopA" title="Start a loop at the current note">[ Loop from here</button>
+      <button id="loopB" title="End the loop at the current note, then go back to its start">Loop to here ]</button>
+      <button id="loopClear" hidden>✕ Stop looping</button>
+      <span id="loopInfo" style="color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <canvas id="fall" class="fall" title="Scroll here to move through the song"></canvas>
+  <div id="kbd" class="kbd"></div>
+  <div class="hint">Falling notes: blue = right hand · orange = left hand · white outline = play now · green = done.
+    Keys: blue = play now · faint blue = coming next · red = wrong.
+    Move through the song: drag the slider, scroll over the falling notes, <kbd>←</kbd>/<kbd>→</kbd> one note, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> ten notes, <kbd>Home</kbd> back to the start (or loop start).
+    <kbd>Space</kbd> listen/stop.
+    No piano? Click the keys, or type <kbd>A W S E D F T G Y H U J K</kbd> for middle C to C5.</div>
+  <div class="hint" style="font-size:11px">Computer piano sound: Salamander Grand Piano (a Yamaha C5 concert grand) by Alexander Holm, CC-BY 3.0.</div>
+</main>
+
+<main id="convertTab" hidden>
+  <div class="panel">
+    <div id="drop" class="drop">
+      <b>Drop a piano recording here, or click to choose one</b>
+      MP3, WAV, FLAC or OGG · works best with solo piano · use recordings you own
+    </div>
+    <input id="audioIn" type="file" accept=".mp3,.wav,.flac,.ogg,audio/*">
+    <div id="convStatus" style="margin-top:12px;color:var(--muted)"></div>
+    <div id="convBar" class="bar" hidden><div></div></div>
+  </div>
+
+  <div id="convResult" class="panel" hidden>
+    <div class="row">
+      <button id="previewBtn" class="primary">▶ Play</button>
+      <label>Hear <select id="previewHands">
+        <option value="both">Both hands</option><option value="right">Right hand only</option><option value="left">Left hand only</option>
+      </select></label>
+      <span id="convInfo" style="color:var(--muted)"></span>
+    </div>
+    <div id="cleanupRow" class="row">
+      <label title="Every note the converter heard has a score for how likely it is to be real. Slide right to remove more of the doubtful ones.">
+        🧹 Clean-up <span style="font-size:12px">keep more</span>
+        <input id="cleanup" type="range" min="0" max="100" value="50" style="accent-color:var(--accent)">
+        <span style="font-size:12px">remove more</span></label>
+      <label><input id="showRemoved" type="checkbox" checked> Show removed notes</label>
+      <span id="cleanInfo" style="color:var(--muted)"></span>
+    </div>
+    <canvas id="roll" class="roll" title="Click to play from here"></canvas>
+    <div class="legend"><span><i style="background:#4da3ff"></i>Right hand</span><span><i style="background:#f5a623"></i>Left hand</span><span><i style="background:#ffffff"></i>Playing now</span><span><i style="background:#ff4d4d66"></i>Removed by clean-up</span></div>
+    <div class="row" style="margin-top:16px">
+      <label>Song name <input id="convName" type="text"></label>
+      <button id="saveBtn" class="primary">💾 Save to my songs</button>
+      <button id="practiseBtn" hidden>🎹 Practise it now</button>
+    </div>
+    <div id="saveMsg"></div>
+  </div>
+  <div class="hint">The converter listens to the recording and writes down every note it hears. Listen back before saving:
+    it can miss very quiet notes or add stray ones, especially with other instruments or singing in the recording.
+    A song takes roughly as long to convert as it does to play.</div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const LOW = 21, HIGH = 108;                 // A0..C8, the 88 keys
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const isBlack = n => [1,3,6,8,10].includes(n % 12);
+const noteName = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);   // 60 = C4 (middle C)
+
+function parseNoteName(s) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(s);
+  if (!m) throw new Error('Bad note ' + s);
+  return NAMES.indexOf(m[1]) + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (parseInt(m[3]) + 1) * 12;
+}
+
+// Song text: notes separated by spaces, chords joined with "+", ":n" = length in beats, "R" = rest
+function parseSong(src, bpm) {
+  const beat = 60 / bpm, steps = [];
+  let t = 0;
+  for (const tok of src.trim().split(/\s+/)) {
+    const [notes, dur] = tok.split(':');
+    const len = (dur ? parseFloat(dur) : 1) * beat;
+    if (notes !== 'R') steps.push({ notes: notes.split('+').map(parseNoteName), t, len });
+    t += len;
+  }
+  return steps;
+}
+
+const SONGS = [
+  { name: 'C major scale (right hand)', bpm: 80,
+    src: 'C4 D4 E4 F4 G4 A4 B4 C5 B4 A4 G4 F4 E4 D4 C4:2' },
+  { name: 'Both hands together: C to G', bpm: 60, hands: true,
+    src: 'C3+C4:2 D3+D4:2 E3+E4:2 F3+F4:2 G3+G4:2 F3+F4:2 E3+E4:2 D3+D4:2 C3+C4:4' },
+  { name: 'Mary Had a Little Lamb', bpm: 100,
+    src: 'E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4' },
+  { name: 'Twinkle Twinkle Little Star', bpm: 100,
+    src: 'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2' },
+  { name: 'Ode to Joy (Beethoven)', bpm: 100,
+    src: 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2' },
+  { name: 'Chords: C – F – G – C (right hand)', bpm: 50,
+    src: 'C4+E4+G4:2 C4+F4+A4:2 B3+D4+G4:2 C4+E4+G4:4' },
+  { name: 'Für Elise – opening (Beethoven)', bpm: 140,
+    src: 'E5 D#5 E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 G#4 B4 C5:3 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 C5 B4 A4:4' },
+];
+
+// ---------- state ----------
+let steps = [], idx = 0, hit = new Set(), held = new Set();
+let mistakes = 0, startTime = null, endTime = null;
+let playing = false, playingNotes = [], timers = [];
+let midi = null, input = null, output = null;
+let midiFile = null;            // parsed MIDI file, when one is loaded
+
+const store = {
+  get(k) { try { return localStorage.getItem('pp.' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('pp.' + k, v); } catch {} },
+};
+
+// ---------- keyboard ----------
+const keys = {};
+(function buildKeyboard() {
+  const kbd = $('#kbd'), W = 100 / 52;   // 52 white keys
+  let white = 0;
+  for (let n = LOW; n <= HIGH; n++) {
+    const el = document.createElement('div');
+    el.className = 'key ' + (isBlack(n) ? 'black' : 'white');
+    if (isBlack(n)) { el.style.left = (white * W - W * 0.32) + '%'; el.style.width = (W * 0.64) + '%'; }
+    else { el.style.left = (white * W) + '%'; el.style.width = W + '%'; white++; }
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); noteOn(n, true); });
+    el.addEventListener('pointerup', () => noteOff(n, true));
+    el.addEventListener('pointercancel', () => noteOff(n, true));
+    keys[n] = el;
+    kbd.appendChild(el);
+  }
+})();
+
+// ---------- sound ----------
+// Computer speakers play real piano recordings. There are a few sets to choose from (the "Piano tone"
+// menu); a set is only downloaded when it is picked. Keys without their own recording play the nearest
+// one a little faster or slower. Until a recording has loaded, a plain tone stands in for it.
+const SAMPLE_NAMES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B'];
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const EVERY_KEY = [], EVERY_THIRD = [];         // every third: A0, then C, D#, F# and A of each octave, to C8
+for (let n = LOW; n <= HIGH; n++) { EVERY_KEY.push(n); if (n % 3 === 0) EVERY_THIRD.push(n); }
+const octave = n => Math.floor(n / 12) - 1;
+const SETS = {
+  // Salamander Grand Piano (a Yamaha C5 recorded by Alexander Holm, CC-BY 3.0), one recording per key
+  classic: { keys: EVERY_THIRD, layers: [0], file: n => SAMPLE_NAMES[n % 12] + octave(n) + '.mp3',
+             urls: ['https://tonejs.github.io/audio/salamander/', 'https://cdn.jsdelivr.net/gh/Tonejs/audio@master/salamander/'] },
+  // the same piano recorded at several strengths, from very soft to very hard
+  layered: { keys: EVERY_THIRD, layers: [7, 11, 3, 15], file: (n, l) => SAMPLE_NAMES[n % 12] + octave(n) + 'v' + l + '.mp3',
+             urls: ['https://tambien.github.io/Piano/audio/', 'https://cdn.jsdelivr.net/gh/tambien/Piano@gh-pages/audio/'] },
+  // the app's very first piano sound (FluidR3 General MIDI grand piano)
+  original: { keys: EVERY_KEY, layers: [0], file: n => FLATS[n % 12] + octave(n) + '.mp3',
+              urls: ['https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/',
+                     'https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3/'] },
+};
+// The choices in the menu: which set, and how loud each recording is compared with the others
+const TONES = {
+  classic:  { set: 'classic',  level: 2.6 },
+  original: { set: 'original', level: 9 },
+  warm:     { set: 'layered',  level: 2.2, strength: 0.65 },
+  bright:   { set: 'layered',  level: 1.6, strength: 1 },
+};
+const actx = new AudioContext();
+const samples = { classic: {}, layered: {}, original: {} }, voices = {};
+// Everything the piano plays goes through one volume control, then a limiter so loud chords don't
+// crackle when boosted. The recordings are played as they are, with nothing added.
+const piano = actx.createGain(), master = actx.createGain();
+const limiter = actx.createDynamicsCompressor();
+limiter.threshold.value = -10;
+limiter.knee.value = 6;
+limiter.ratio.value = 20;
+limiter.attack.value = 0.003;
+limiter.release.value = 0.15;
+piano.connect(master).connect(limiter).connect(actx.destination);
+let tone = TONES.classic;
+function setTone(name) {
+  if (!TONES[name]) name = 'classic';
+  tone = TONES[name];
+  $('#tone').value = name;
+  loadSamples(tone.set);
+}
+function setVolume(pct) {
+  master.gain.value = pct / 100;
+  $('#volume').value = pct;
+  $('#volumeVal').textContent = pct + '%';
+}
+async function loadSample(set, n, layer) {
+  const S = SETS[set];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const r = await fetch(S.urls[attempt % S.urls.length] + S.file(n, layer));
+      if (!r.ok) throw r.status;
+      (samples[set][n] ||= {})[layer] = await actx.decodeAudioData(await r.arrayBuffer());
+      return;
+    } catch {
+      await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
+    }
+  }
+}
+const loading = {};
+function loadSamples(set = tone.set) {
+  if (loading[set]) return;
+  // one strength for the whole keyboard first (middle keys first, where most songs are), then any others
+  const keys = [...SETS[set].keys].sort((a, b) => Math.abs(a - 64) - Math.abs(b - 64));
+  const queue = SETS[set].layers.flatMap(layer => keys.map(n => [set, n, layer]));
+  const worker = async () => { while (queue.length) await loadSample(...queue.shift()); };
+  loading[set] = Promise.all(Array.from({ length: 6 }, worker));
+}
+function nearestSample(n) {
+  let best = null;
+  for (const k in samples[tone.set]) if (best === null || Math.abs(k - n) < Math.abs(best - n)) best = +k;
+  return best !== null && Math.abs(best - n) <= 12 ? best : null;
+}
+// Starts one piano note at `when` on the audio clock and returns it, to be let go with releasePiano
+function playPiano(n, vel = 80, when = actx.currentTime) {
+  const v = Math.max(1, Math.min(127, vel)) / 127, rec = nearestSample(n);
+  const g = actx.createGain(), pan = actx.createStereoPanner();
+  pan.pan.value = (n - 64) / 64 * 0.3;          // low notes a little to the left, as when sat at the piano
+  let src;
+  if (rec !== null) {
+    const recs = samples[tone.set][rec];
+    let layer = 0, level = 0.05 + v ** 1.6;
+    if (tone.strength) {
+      // the recording made at the closest strength to how hard this key was hit; it keeps its natural
+      // loudness, so only the small difference to the exact strength is made up here
+      const want = Math.max(0.5, v * 16 * tone.strength);
+      layer = Object.keys(recs).map(Number).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+      level = Math.max(0.4, Math.min(2.2, want / layer));
+    }
+    src = actx.createBufferSource();
+    src.buffer = recs[layer];
+    src.playbackRate.value = 2 ** ((n - rec) / 12);
+    g.gain.setValueAtTime(tone.level * level, when);
+  } else {
+    src = actx.createOscillator();
+    src.type = 'triangle';
+    src.frequency.value = 440 * 2 ** ((n - 69) / 12);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.25 * (0.05 + v ** 1.6), when + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.02, when + 1.5);
+  }
+  src.connect(g).connect(pan).connect(piano);
+  src.start(when);
+  return { n, src, g };
+}
+// Lets a note go at `when`: the damper stops the strings in a moment (bass strings take a little longer).
+// The top keys have no dampers on a real piano, so they just ring on and fade.
+function releasePiano(voice, when = actx.currentTime, slow = 0) {
+  const fade = slow || (voice.n >= 89 ? 0.5 : 0.1 + 0.12 * (HIGH - voice.n) / (HIGH - LOW));
+  const gain = voice.g.gain;
+  if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(when); else gain.cancelScheduledValues(when);
+  gain.setTargetAtTime(0, when, fade);
+  try { voice.src.stop(when + fade * 8); } catch {}
+}
+function synthOn(n, vel = 90) {
+  if (actx.state === 'suspended') actx.resume();
+  synthOff(n);
+  voices[n] = playPiano(n, vel);
+}
+function synthOff(n, slow) {
+  if (!voices[n]) return;
+  releasePiano(voices[n], actx.currentTime, slow);
+  delete voices[n];
+}
+function send(msg, at) {
+  try { output.send(msg, at); return true; }
+  catch {
+    setStatus('Could not play through the piano (is another app using it?) – using computer speakers', false);
+    output = null;
+    return false;
+  }
+}
+function soundOn(n) { if (!(output && send([0x90, n, 80]))) synthOn(n); }
+function soundOff(n) { if (!(output && send([0x80, n, 0]))) synthOff(n); }
+function allSoundOff() {
+  if (output) send([0xB0, 123, 0]);
+  Object.keys(voices).forEach(n => synthOff(+n));
+}
+
+// ---------- practice logic ----------
+// How many notes of a step must be played before moving on. Single notes and pairs always need every
+// note; bigger chords can be let off a stretch that is too wide.
+function notesNeeded(count) {
+  const mode = $('#strict').value;
+  if (mode === 'all' || count <= 2) return count;
+  return mode === 'most' ? count - Math.max(1, Math.floor(count / 4)) : Math.ceil(count / 2);
+}
+// The chord just left: the song moves on as soon as enough of it is down, but the rest of a chord often
+// lands a moment later. Those late notes count as played; only notes still missing after LATE_MS show red.
+const LATE_MS = 600;
+let lastStep = null, lastHit = new Set(), lastStepAt = 0;
+function noteOn(n, local) {
+  if (local) { sustained.delete(n); synthOn(n); }   // the real piano makes its own sound
+  held.add(n);
+  if (playing) return render();
+  const late = lastStep && lastStep.notes.includes(n) && !lastHit.has(n) && Date.now() - lastStepAt < LATE_MS;
+  if (late) { lastHit.add(n); flash(n, 'good'); }
+  const step = steps[idx];
+  if (!step) return render();
+  if (step.notes.includes(n)) {
+    startTime ??= Date.now();
+    hit.add(n);
+    if (step.notes.filter(x => hit.has(x)).length >= notesNeeded(step.notes.length)) {
+      step.notes.filter(x => hit.has(x)).forEach(x => flash(x, 'good'));
+      const done = step, doneHit = new Set(hit);
+      lastStep = done; lastHit = doneHit; lastStepAt = Date.now();
+      setTimeout(() => done.notes.filter(x => !doneHit.has(x)).forEach(x => flash(x, 'bad')), LATE_MS);
+      advance(1);
+      return;
+    }
+  } else if (!late) {
+    mistakes++;
+    flash(n, 'bad');
+  }
+  render();
+}
+function noteOff(n, local) {
+  if (local) releaseNote(n);
+  held.delete(n);
+  render();
+}
+function flash(n, cls) {
+  const el = keys[n];
+  if (!el) return;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 280);
+}
+// ---------- moving around the song ----------
+// Places and loops are kept as song times (seconds) rather than step numbers, so they still line up
+// when a hand is switched on or off. Each song remembers its place and loop between visits.
+let songKey = '', loop = null, loopRounds = 0;   // loop: { from, to } in seconds
+const stepAt = t => { const i = steps.findIndex(s => s.t >= t - 0.001); return i < 0 ? steps.length : i; };
+const lastStepUpTo = t => { let i = steps.length - 1; while (i > 0 && steps[i].t > t + 0.001) i--; return i; };
+const songLength = () => steps.length ? steps[steps.length - 1].t + steps[steps.length - 1].len : 0;
+function savePlace() {
+  if (!songKey || !steps.length) return;
+  store.set('place:' + songKey, JSON.stringify({ t: idx < steps.length ? steps[idx].t : 0, loop }));
+}
+function advance(d) {
+  idx = Math.max(0, Math.min(steps.length, idx + d));
+  hit.clear();
+  if (loop && d > 0 && (idx >= steps.length || steps[idx].t > loop.to + 0.001)) {
+    idx = stepAt(loop.from);
+    loopRounds++;
+  }
+  if (idx >= steps.length && startTime && !endTime) endTime = Date.now();
+  savePlace();
+  render();
+}
+function goTo(i) {
+  stopListen();
+  idx = Math.max(0, Math.min(steps.length - 1, i));
+  hit.clear();
+  savePlace();
+  render();
+}
+function restart() {
+  stopListen();
+  idx = loop ? stepAt(loop.from) : 0;
+  hit.clear(); mistakes = 0; loopRounds = 0; startTime = endTime = null;
+  savePlace();
+  render();
+}
+// notes: every note with its length and hand, for the falling notes (built from the steps if not given)
+function setSteps(s, notes, pedal = []) {
+  stopListen();
+  steps = s;
+  songPedal = pedal;
+  rollNotes = (notes || s.flatMap(st => st.notes.map(n => ({ note: n, t: st.t, len: st.len * 0.9, hand: 'right' }))))
+    .sort((a, b) => a.t - b.t);
+  let saved = null;
+  try { saved = JSON.parse(store.get('place:' + songKey)); } catch {}
+  loop = saved && saved.loop || null;
+  idx = saved ? Math.min(stepAt(saved.t), Math.max(0, steps.length - 1)) : 0;
+  hit.clear(); mistakes = 0; loopRounds = 0; startTime = endTime = null;
+  viewT = targetTime();
+  render();
+}
+function setLoop(from, to) {
+  loop = from === null ? null : { from: Math.min(from, to), to: Math.max(from, to) };
+  loopRounds = 0;
+  savePlace();
+  render();
+}
+
+// ---------- listen mode ----------
+// Plays from the current place to the end (or to the end of the loop). Stopping part-way leaves you
+// where it stopped; letting it finish takes you back to where it started, ready to practise that part.
+function listen() {
+  if (playing) return stopListen();
+  if (!steps.length) return;
+  if (actx.state === 'suspended') actx.resume();
+  if (idx >= steps.length) idx = loop ? stepAt(loop.from) : 0;
+  const from = idx, end = loop ? Math.max(idx, lastStepUpTo(loop.to)) : steps.length - 1;
+  playing = true;
+  hit.clear();
+  $('#listenBtn').textContent = '■ Stop';
+  const speed = $('#tempo').value / 100, t0 = steps[idx].t, lead = 0.1;
+  listenClock = { t0, wall: performance.now() + lead * 1000, speed };
+  // the keyboard and falling notes follow along step by step
+  for (let i = idx; i <= end; i++) {
+    const s = steps[i];
+    timers.push(setTimeout(() => { idx = i; playingNotes = s.notes; render(); }, ((s.t - t0) / speed + lead) * 1000));
+  }
+  // the sound itself: every note with its own length, loudness and the song's pedal, queued a little ahead
+  // on the audio clock so the timing is exact (on the real piano, its own pedal does the sustaining)
+  const tEnd = steps[end].t + 0.07, start = actx.currentTime + lead;
+  const notes = rollNotes.filter(n => n.t >= t0 - 0.001 && n.t < tEnd);
+  const when = t => start + (t - t0) / speed;
+  const midiAt = t => performance.now() + (when(t) - actx.currentTime) * 1000;
+  const events = [];
+  notes.forEach((n, i) => {
+    const vel = n.vel || 80, off = n.t + Math.max(n.len, 0.05);
+    if (output) {
+      events.push({ t: n.t, go: () => send([0x90, n.note, vel], midiAt(n.t)) });
+      events.push({ t: off, go: () => send([0x80, n.note, 0], midiAt(off)) });
+    } else {
+      // with the pedal down a note rings on until the pedal comes up, or until its key is struck again
+      const again = notes.slice(i + 1).find(m => m.note === n.note && m.t > n.t + 0.03);
+      const ring = Math.min(sustainedEnd(off, songPedal), again ? again.t : Infinity);
+      events.push({ t: n.t, go: () => {
+        const v = playPiano(n.note, vel, when(n.t));
+        releasePiano(v, when(ring));
+        listenVoices.push(v);
+        v.src.onended = () => { listenVoices = listenVoices.filter(x => x !== v); };
+      } });
+    }
+  });
+  if (output) for (const [down, up] of songPedal) {
+    if (up < t0 || down > tEnd) continue;
+    events.push({ t: Math.max(down, t0), go: () => send([0xB0, 64, 127], midiAt(Math.max(down, t0))) });
+    events.push({ t: up, go: () => send([0xB0, 64, 0], midiAt(up)) });
+  }
+  events.sort((a, b) => a.t - b.t);
+  let next = 0;
+  // the computer queues further ahead (Chrome slows timers in background tabs); notes sent to the piano
+  // can't be taken back, so only a moment ahead, so Stop is quick
+  const ahead = output ? 0.3 : 1.5;
+  const queue = () => {
+    const now = t0 + (actx.currentTime - start) * speed;
+    while (next < events.length && events[next].t < now + ahead * speed) events[next++].go();
+  };
+  queue();
+  listenTimer = setInterval(queue, 100);
+  const last = steps[end];
+  timers.push(setTimeout(() => { stopListen(); idx = from; savePlace(); render(); },
+    ((last.t + last.len - t0) / speed + lead) * 1000 + 300));
+  render();
+}
+let listenTimer = null, listenVoices = [], songPedal = [];
+function stopListen() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  clearInterval(listenTimer);
+  if (playing) {
+    listenVoices.forEach(v => releasePiano(v));
+    allSoundOff();
+    if (output) { send([0xB0, 64, 0]); setTimeout(() => output && send([0xB0, 123, 0]), 400); }
+    savePlace();
+  }
+  listenVoices = [];
+  playing = false;
+  playingNotes = [];
+  listenClock = null;
+  $('#listenBtn').textContent = '▶ Listen';
+  render();
+}
+
+// ---------- falling notes ----------
+// Drawn above the keyboard using the keys' own positions, so each note lines up with its key.
+let rollNotes = [];            // every note in the song: { note, t, len, hand }, sorted by start
+const LOOK_AHEAD = 4;          // seconds of music visible above the keyboard
+let viewT = 0, lastFrame = 0, listenClock = null;   // listenClock: { t0, wall, speed } while listening
+function targetTime() {
+  if (playing && listenClock) return listenClock.t0 + (performance.now() - listenClock.wall) / 1000 * listenClock.speed;
+  if (!steps.length) return 0;
+  return idx < steps.length ? steps[idx].t : songLength();
+}
+function drawFall(now) {
+  requestAnimationFrame(drawFall);
+  const c = $('#fall');
+  if ($('#practiceTab').hidden || c.hidden) return;
+  const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0);
+  lastFrame = now;
+  // glide down to the next note after a correct press; big jumps (dragging the slider) snap straight there
+  const target = targetTime();
+  if (playing || Math.abs(target - viewT) > LOOK_AHEAD) viewT = target;
+  else viewT += (target - viewT) * Math.min(1, dt * 12);
+
+  const w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  // faint lines at every C and F, where the groups of black keys start
+  g.fillStyle = '#ffffff12';
+  for (let n = LOW; n <= HIGH; n++) if (n % 12 === 0 || n % 12 === 5) g.fillRect(keys[n].offsetLeft, 0, 1, h);
+  if (loop) {                      // shade the part of the screen inside the loop
+    const top = Math.max(0, h - (loop.to - viewT) / LOOK_AHEAD * h), bottom = Math.min(h, h - (loop.from - viewT) / LOOK_AHEAD * h);
+    if (bottom > top) { g.fillStyle = '#2ecc7110'; g.fillRect(0, top, w, bottom - top); }
+  }
+
+  const y = t => h - (t - viewT) / LOOK_AHEAD * h;
+  const step = !playing && steps[idx], stepNotes = new Set(step ? step.notes : []);
+  g.font = '600 10px "Segoe UI", sans-serif';
+  g.textAlign = 'center';
+  for (const n of rollNotes) {
+    if (n.t > viewT + LOOK_AHEAD) break;
+    if (n.t + n.len < viewT - 0.5) continue;
+    const el = keys[n.note];
+    const x = el.offsetLeft + 1, bw = el.offsetWidth - 2;
+    const bottom = y(n.t), bh = Math.max(5, bottom - y(n.t + n.len));
+    const isNow = step && Math.abs(n.t - step.t) < 0.08 && stepNotes.has(n.note);
+    const left = n.hand === 'left', black = isBlack(n.note);
+    g.fillStyle = isNow && hit.has(n.note) ? '#2ecc71' : left ? (black ? '#c47d0e' : '#f5a623') : (black ? '#2d74c9' : '#4da3ff');
+    g.globalAlpha = !isNow && n.t < viewT - 0.01 ? 0.35 : 1;
+    g.beginPath();
+    g.roundRect(x, bottom - bh, bw, bh, 4);
+    g.fill();
+    if (isNow) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+    if (bh > 16 && bw > 9) { g.fillStyle = '#06121fcc'; g.fillText(NAMES[n.note % 12], x + bw / 2, bottom - 5); }
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = '#ffffff40';
+  g.fillRect(0, h - 2, w, 2);
+}
+requestAnimationFrame(drawFall);
+
+// ---------- drawing ----------
+const fmtTime = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function render() {
+  const step = steps[idx], next = steps[idx + 1];
+  const target = new Set(playing ? playingNotes : step ? step.notes : []);
+  const upNext = new Set(!playing && next ? next.notes : []);
+  for (let n = LOW; n <= HIGH; n++) {
+    const el = keys[n], isTarget = target.has(n);
+    el.classList.toggle('target', isTarget && !hit.has(n));
+    el.classList.toggle('hit', isTarget && hit.has(n));
+    el.classList.toggle('next', upNext.has(n) && !isTarget);
+    el.classList.toggle('down', held.has(n));
+    el.textContent = (isTarget || n % 12 === 0) ? noteName(n) : '';
+  }
+  updateLeds(target, upNext, step, next);
+
+  const prompt = $('#prompt');
+  if (!steps.length) prompt.innerHTML = '<span class="big">Pick a song to start</span>';
+  else if (playing) prompt.innerHTML = '<span class="lead">Listening…</span>' + chips(playingNotes);
+  else if (!step) prompt.innerHTML = `<span class="big">🎉 Finished! ${mistakes} mistake${mistakes === 1 ? '' : 's'}${startTime ? ' in ' + fmtTime((endTime || Date.now()) - startTime) : ''}</span>`;
+  else prompt.innerHTML = '<span class="lead">Play</span>' + chips(step.notes);
+
+  $('#upcoming').innerHTML = !playing && step
+    ? 'Next: ' + steps.slice(idx + 1, idx + 9).map((s, i) => (i ? '' : '<b>') + s.notes.map(noteName).join('+') + (i ? '' : '</b>')).join(' · ')
+    : '';
+  $('#stepNo').textContent = Math.min(idx + 1, steps.length);
+  $('#stepTotal').textContent = steps.length;
+  $('#mistakes').textContent = mistakes;
+
+  const seek = $('#seek');
+  seek.max = Math.max(0, steps.length - 1);
+  seek.value = Math.min(idx, steps.length - 1);
+  const at = steps.length ? (idx < steps.length ? steps[idx].t : songLength()) : 0;
+  $('#seekTime').textContent = `${fmtTime(at * 1000)} / ${fmtTime(songLength() * 1000)}`;
+  $('#loopClear').hidden = !loop;
+  $('#loopA').classList.toggle('looping', !!loop);
+  $('#loopB').classList.toggle('looping', !!loop);
+  $('#loopInfo').textContent = loop
+    ? `🔁 Looping steps ${stepAt(loop.from) + 1}–${lastStepUpTo(loop.to) + 1} (${fmtTime(loop.from * 1000)} – ${fmtTime(loop.to * 1000)})${loopRounds ? ` · played through ${loopRounds} time${loopRounds === 1 ? '' : 's'}` : ''}`
+    : '';
+}
+// ---------- LED strip over the piano (Raspberry Pi running ledserver.py) ----------
+// Play now: right hand blue, left hand red; coming next: dim light yellow / dim orange; dark once played.
+// The Pi's address can be changed with localStorage 'pp.ledHost' (e.g. '192.168.1.162:8778').
+const LED_HOST = 'http://' + (store.get('ledHost') || '192.168.1.162:8778');
+const LED_RGB = { right: [0, 0, 255], left: [255, 0, 0] };
+const LED_NEXT = { right: [255, 220, 60], left: [255, 100, 0] };
+const LED_DIM = 0.3;
+const LED_SHOW_NEXT = false;
+let ledLast = '', ledBusy = false, ledQueued = null;
+// Which hand plays this note in this step: look it up in the falling-notes list (sorted by time)
+function handOf(note, t) {
+  let lo = 0, hi = rollNotes.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (rollNotes[m].t < t - 0.08) lo = m + 1; else hi = m; }
+  for (let i = lo; i < rollNotes.length && rollNotes[i].t <= t + 0.08; i++) if (rollNotes[i].note === note) return rollNotes[i].hand;
+  return note < 60 ? 'left' : 'right';
+}
+// Every open copy of the app hears the piano, so only the copy on screen drives the strip
+const LED_TAB = Math.random().toString(36).slice(2, 8);
+function updateLeds(target, upNext, step, next) {
+  if (!$('#ledStrip').checked || document.hidden) return;
+  const out = new Map();
+  // "coming next" lights are off for now (they read as mistakes); set LED_SHOW_NEXT = true to bring them back
+  if (LED_SHOW_NEXT) for (const n of upNext) out.set(n, LED_NEXT[handOf(n, next.t)].map(v => Math.round(v * LED_DIM)));
+  // a key goes dark once it's been played (or back to dim if the same key comes next)
+  for (const n of target) if (!hit.has(n)) out.set(n, LED_RGB[step ? handOf(n, step.t) : 'right']);
+  sendLeds({ tab: LED_TAB, keys: [...out].map(([note, color]) => ({ note, color })) });
+}
+function sendLeds(body) {
+  const json = JSON.stringify(body);
+  if (json === ledLast) return;
+  ledLast = json;
+  if (ledBusy) { ledQueued = json; return; }
+  ledBusy = true;
+  // text/plain keeps it a simple request (no CORS preflight); the Pi reads the body as JSON either way
+  fetch(LED_HOST + (body.keys ? '/keys' : '/clear'), { method: 'POST', body: json, headers: { 'Content-Type': 'text/plain' } })
+    .then(r => { $('#ledState').textContent = r.ok ? '' : '⚠'; })
+    .catch(() => { $('#ledState').textContent = '⚠ not reachable'; ledLast = ''; })
+    .finally(() => {
+      ledBusy = false;
+      // the 💡 box was unticked while this was on its way: make sure the strip ends up off
+      if (!$('#ledStrip').checked) { ledQueued = null; postLedClear(); return; }
+      if (ledQueued) { const q = JSON.parse(ledQueued); ledQueued = null; ledLast = ''; sendLeds(q); }
+    });
+}
+const postLedClear = () => fetch(LED_HOST + '/clear', { method: 'POST', body: JSON.stringify({ tab: LED_TAB }), headers: { 'Content-Type': 'text/plain' }, keepalive: true });
+// Unticking 💡 switches every light off; ticking it again wipes the strip and sends the current keys
+// fresh, so off-then-on is a reset button for when the strip gets confused.
+function clearLeds() {
+  ledQueued = null; ledLast = '';
+  if (ledBusy) return;   // the request in flight clears the strip when it finishes (see above)
+  postLedClear().catch(() => navigator.sendBeacon(LED_HOST + '/clear', '{}'));
+}
+function resetLeds() {
+  ledQueued = null; ledLast = '';
+  postLedClear()
+    .then(() => { $('#ledState').textContent = ''; render(); })
+    .catch(() => { $('#ledState').textContent = '⚠ not reachable'; });
+}
+// The Pi turns the lights off if it hears nothing for 20 s (closed tab, crashed browser, PC asleep),
+// so keep telling it we're still here while this page is on screen.
+setInterval(() => {
+  if (!$('#ledStrip').checked || document.hidden || !ledLast) return;
+  fetch(LED_HOST + '/ping', { method: 'POST', body: JSON.stringify({ tab: LED_TAB }), headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+}, 5000);
+// Coming back to the page: send the current keys again (the Pi may have switched them off meanwhile)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && $('#ledStrip').checked) { ledLast = ''; render(); }
+});
+function chips(notes) {
+  return [...notes].sort((a, b) => a - b).map(n => `<span class="chip${hit.has(n) ? ' hit' : ''}">${noteName(n)}</span>`).join('');
+}
+setInterval(() => { $('#timer').textContent = startTime ? fmtTime((endTime || Date.now()) - startTime) : '0:00'; }, 500);
+
+// ---------- MIDI connection ----------
+function setStatus(text, ok) {
+  $('#statusText').textContent = text;
+  $('#dot').className = 'dot ' + (ok ? 'on' : 'off');
+}
+async function initMidi() {
+  if (location.protocol === 'file:') return setStatus('Chrome won\'t connect to the piano from a file – open the app with "Start Piano Practice.bat" instead', false);
+  if (!navigator.requestMIDIAccess) return setStatus('This browser has no MIDI support – please use Chrome or Edge', false);
+  try { midi = await navigator.requestMIDIAccess(); }
+  catch { return setStatus('MIDI access was blocked – allow it in the address bar and reload', false); }
+  midi.onstatechange = refreshDevices;
+  refreshDevices();
+}
+function refreshDevices() {
+  const sel = $('#inputSel'), ins = [...midi.inputs.values()];
+  const keep = input && ins.some(i => i.id === input.id) ? input.id : null;
+  sel.innerHTML = ins.map(i => `<option value="${i.id}">${i.name}</option>`).join('') || '<option value="">No piano found</option>';
+  if (!ins.length) { input = null; refreshOutputs(); return setStatus('Piano not found – check the USB cable and that the piano is switched on', false); }
+  const saved = ins.find(i => i.name === store.get('input'));
+  const pick = keep || (saved || ins.find(i => /casio/i.test(i.name)) || ins[0]).id;
+  sel.value = pick;
+  attach(pick);
+}
+function attach(id) {
+  for (const i of midi.inputs.values()) i.onmidimessage = null;
+  input = midi.inputs.get(id);
+  input.onmidimessage = onMidi;
+  store.set('input', input.name);
+  setStatus('Connected: ' + input.name, true);
+  refreshOutputs();
+}
+// Port names differ slightly between drivers ("CASIO USB-MIDI", "MIDIOUT2 (CASIO USB-MIDI)"...), so compare loosely
+const bareName = s => s.toLowerCase().replace(/midi ?(in|out)\w*|\[\d+\]|\(|\)|\d+$/g, '').replace(/[^a-z]/g, '');
+// The demo plays wherever you hear yourself: on the computer when "hear my piano through the computer"
+// is ticked, otherwise through the piano's own speakers (or the computer if no piano is connected).
+function refreshOutputs() {
+  // the Windows built-in "GS Wavetable" synth sounds worse than our samples, so leave it out
+  const outs = midi ? [...midi.outputs.values()].filter(o => !/wavetable/i.test(o.name)) : [];
+  const pick = $('#hearOnPc').checked ? null
+    : (input && outs.find(o => bareName(o.name) === bareName(input.name)))
+      || outs.find(o => /casio/i.test(o.name))
+      || null;
+  setOutput(pick ? pick.id : '');
+}
+function setOutput(id) {
+  output = id ? midi.outputs.get(id) : null;
+  if (output) output.open().catch(() => {});
+}
+// Sustain comes from the real pedal or the on-screen button; released notes keep ringing while either is down
+let pedalDown = false, sustainLatched = false;
+const sustained = new Set();
+const sustainOn = () => pedalDown || sustainLatched;
+// The real pedal holds notes for as long as it is down. The on-screen button can't be lifted between
+// chords like a foot can, so instead of holding notes for ever it lets each one fade gently after its key.
+function releaseNote(n) { pedalDown ? sustained.add(n) : synthOff(n, sustainLatched ? 0.7 : 0); }
+function releaseSustained() {
+  if (sustainOn()) return;
+  sustained.forEach(synthOff);
+  sustained.clear();
+}
+function toggleSustain() {
+  sustainLatched = !sustainLatched;
+  $('#sustainBtn').textContent = 'Sustain pedal: ' + (sustainLatched ? 'On' : 'Off');
+  $('#sustainBtn').classList.toggle('on', sustainLatched);
+  releaseSustained();
+}
+
+// When "hear my piano through the computer" is on, the piano's keys and sustain pedal drive the samples
+function onMidi(e) {
+  const [st, a, b] = e.data, cmd = st & 0xf0, hear = $('#hearOnPc').checked;
+  if (cmd === 0x90 && b > 0) {
+    setStatus('Connected: ' + input.name + ' – heard ' + noteName(a), true);
+    if (hear) { sustained.delete(a); synthOn(a, b); }
+    noteOn(a, false);
+  } else if (cmd === 0x80 || cmd === 0x90) {
+    if (hear) releaseNote(a);
+    noteOff(a, false);
+  } else if (cmd === 0xb0 && a === 64) {
+    pedalDown = b >= 64;
+    releaseSustained();
+  }
+}
+
+// ---------- MIDI files ----------
+function parseMidi(buf) {
+  const d = new DataView(buf);
+  let p = 0;
+  const u8 = () => d.getUint8(p++);
+  const u16 = () => { const v = d.getUint16(p); p += 2; return v; };
+  const u32 = () => { const v = d.getUint32(p); p += 4; return v; };
+  const str = n => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d.getUint8(p + i)); p += n; return s; };
+  const vlq = () => { let v = 0, b; do { b = u8(); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+
+  if (str(4) !== 'MThd') throw new Error('Not a MIDI file');
+  const hlen = u32(); u16(); const ntracks = u16(), div = u16(); p += hlen - 6;
+  if (div & 0x8000) throw new Error('This MIDI file uses SMPTE timing, which is not supported');
+
+  const tracks = [], tempos = [{ tick: 0, us: 500000 }];
+  while (tracks.length < ntracks && p + 8 <= d.byteLength) {
+    const id = str(4), len = u32(), end = p + len;
+    if (id !== 'MTrk') { p = end; continue; }
+    const tr = { name: '', notes: [], pedal: [] }, open = {};
+    let tick = 0, running = 0;
+    while (p < end) {
+      tick += vlq();
+      let st = d.getUint8(p);
+      if (st < 0x80) st = running; else { p++; if (st < 0xf0) running = st; }
+      if (st === 0xff) {
+        const type = u8(), l = vlq();
+        if (type === 0x51) tempos.push({ tick, us: (d.getUint8(p) << 16) | (d.getUint8(p + 1) << 8) | d.getUint8(p + 2) });
+        if (type === 0x03 && !tr.name) tr.name = new TextDecoder().decode(new Uint8Array(buf, p, l)).trim();
+        p += l;
+      } else if (st === 0xf0 || st === 0xf7) {
+        p += vlq();
+      } else {
+        const cmd = st & 0xf0, ch = st & 15, a = u8(), b = (cmd === 0xc0 || cmd === 0xd0) ? 0 : u8();
+        const k = ch * 128 + a;
+        if (cmd === 0x90 && b > 0) { (open[k] ||= []).push(tr.notes.length); tr.notes.push({ tick, note: a, ch, end: tick, vel: b }); }
+        else if (cmd === 0x80 || cmd === 0x90) { const q = open[k]; if (q && q.length) tr.notes[q.shift()].end = tick; }
+        else if (cmd === 0xb0 && a === 64) tr.pedal.push({ tick, down: b >= 64 });
+      }
+    }
+    p = end;
+    tracks.push(tr);
+  }
+
+  // convert ticks to seconds using the tempo map
+  tempos.sort((x, y) => x.tick - y.tick);
+  const toSec = tick => {
+    let sec = 0, last = 0, us = 500000;
+    for (const t of tempos) {
+      if (t.tick >= tick) break;
+      sec += (t.tick - last) * us / div / 1e6; last = t.tick; us = t.us;
+    }
+    return sec + (tick - last) * us / div / 1e6;
+  };
+  tracks.forEach((tr, i) => {
+    tr.index = i;
+    tr.notes = tr.notes
+      .filter(n => n.ch !== 9 && n.note >= LOW && n.note <= HIGH)       // skip drums and out-of-range notes
+      .map(n => ({ note: n.note, t: toSec(n.tick), len: toSec(n.end) - toSec(n.tick), vel: n.vel }));
+    tr.pedal = tr.pedal.map(p => ({ t: toSec(p.tick), down: p.down }));
+  });
+  // pedal-only tracks are dropped, so keep their pedal moves on the first remaining track
+  const pedal = tracks.flatMap(tr => tr.notes.length ? [] : tr.pedal);
+  const kept = tracks.filter(tr => tr.notes.length);
+  if (kept.length && pedal.length) kept[0].pedal = kept[0].pedal.concat(pedal).sort((x, y) => x.t - y.t);
+  return kept;
+}
+function stepsFromNotes(notes) {
+  notes = [...notes].sort((a, b) => a.t - b.t);
+  const out = [];
+  for (const n of notes) {
+    const s = out[out.length - 1];
+    // chords played by a person (or heard in a recording) aren't perfectly together
+    if (s && n.t - s.t < 0.07) { if (!s.notes.includes(n.note)) s.notes.push(n.note); s.maxLen = Math.max(s.maxLen, n.len); }
+    else out.push({ notes: [n.note], t: n.t, maxLen: n.len });
+  }
+  out.forEach((s, i) => s.len = out[i + 1] ? out[i + 1].t - s.t : s.maxLen);
+  return out;
+}
+function buildFromTracks() {
+  const picked = [...document.querySelectorAll('#tracks input:checked')].map(c => +c.value);
+  const tracks = midiFile.tracks.filter(tr => picked.includes(tr.index));
+  const hand = tr => /Left/.test(trackLabel(tr, midiFile.tracks)) ? 'left' : 'right';
+  setSteps(stepsFromNotes(tracks.flatMap(tr => tr.notes)),
+    tracks.flatMap(tr => tr.notes.map(n => ({ note: n.note, t: n.t, len: n.len, vel: n.vel, hand: hand(tr) }))),
+    pedalIntervals(midiFile.tracks.flatMap(tr => tr.pedal).sort((a, b) => a.t - b.t)));
+}
+// Files label their staves all sorts of ways ("up", "upper", "treble", "RH"...); show them as hands where we can tell
+// When the names don't say (e.g. both "Piano") and there are just two tracks, the higher one is the right hand.
+function trackLabel(tr, tracks) {
+  const n = (tr.name || '').trim();
+  if (/^(up|upper|treble|right|rh|r\.?h\.?|piano right)\b/i.test(n)) return '✋ Right hand';
+  if (/^(down|lower|bass|left|lh|l\.?h\.?|piano left)\b/i.test(n)) return '🤚 Left hand';
+  if (tracks.length === 2) {
+    const avg = t => t.notes.reduce((s, x) => s + x.note, 0) / t.notes.length;
+    const other = tracks.find(t => t !== tr);
+    return avg(tr) >= avg(other) ? '✋ Right hand' : '🤚 Left hand';
+  }
+  return n || 'Track ' + (tr.index + 1);
+}
+function useMidi(name, buf) {
+  try {
+    const tracks = parseMidi(buf);
+    if (!tracks.length) throw new Error('No notes found in this file');
+    midiFile = { name, tracks };
+    $('#tracks').innerHTML = tracks.map(tr =>
+      `<label><input type="checkbox" value="${tr.index}" checked> ${trackLabel(tr, tracks)} <span>(${tr.notes.length} notes)</span></label>`).join('');
+    $('#trackPanel').hidden = tracks.length < 2;
+    buildFromTracks();
+    return true;
+  } catch (err) {
+    alert('Could not load ' + name + ': ' + err.message);
+    return false;
+  }
+}
+async function loadFile(file) {
+  songKey = 'file:' + file.name;
+  if (!useMidi(file.name, await file.arrayBuffer())) return;
+  const sel = $('#songSel');
+  sel.querySelector('option[value="file"]')?.remove();
+  sel.insertAdjacentHTML('beforeend', `<option value="file">📄 ${file.name}</option>`);
+  sel.value = 'file';
+}
+
+// MIDI files saved in the "songs" folder show up in the song list (read from the local server's folder listing)
+const songTitle = f => f.replace(/\.midi?$/i, '').replace(/_/g, ' ');
+async function scanSongsFolder() {
+  if (location.protocol === 'file:') return;
+  let names = [];
+  try {
+    const html = await (await fetch('songs/', { cache: 'no-store' })).text();
+    names = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a')]
+      .map(a => decodeURIComponent(a.getAttribute('href')))
+      .filter(h => /\.midi?$/i.test(h))
+      .sort((a, b) => a.localeCompare(b));
+  } catch {}
+  const sel = $('#songSel'), current = sel.value;
+  $('#libGroup')?.remove();
+  if (names.length) {
+    sel.insertAdjacentHTML('beforeend', `<optgroup id="libGroup" label="My songs folder">` +
+      names.map(n => `<option value="lib:${n.replace(/"/g, '&quot;')}">🎵 ${songTitle(n)}</option>`).join('') + '</optgroup>');
+  }
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+async function loadLibrarySong(file) {
+  try {
+    const r = await fetch('songs/' + encodeURIComponent(file), { cache: 'no-store' });
+    if (!r.ok) throw new Error('file not found – was it moved?');
+    useMidi(songTitle(file), await r.arrayBuffer());
+  } catch (err) {
+    alert('Could not load ' + file + ': ' + err.message);
+  }
+}
+
+// ---------- converter tab ----------
+// Sends a recording to the local server (server.pyw -> convert.py), then previews the MIDI it wrote.
+let convJob = null, convNotes = [], convDur = 0, savedFile = null;
+const preview = { playing: false, start: 0, from: 0, idx: 0, sources: [], raf: 0, timer: 0 };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function showTab(id) {
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('active', b.dataset.tab === id);
+  $('#practiceTab').hidden = id !== 'practiceTab';
+  $('#convertTab').hidden = id !== 'convertTab';
+  if (id === 'convertTab') { stopListen(); drawRoll(); } else stopPreview(true);
+}
+function convStatus(html, cls = '') {
+  $('#convStatus').className = cls;
+  $('#convStatus').innerHTML = html;
+}
+
+async function startConvert(file) {
+  stopPreview();
+  if (location.protocol === 'file:') return convStatus('Open the app with "Start Piano Practice.bat" to use the converter.', 'err');
+  if (!/\.(mp3|wav|flac|ogg)$/i.test(file.name)) return convStatus('Please choose an MP3, WAV, FLAC or OGG file.', 'err');
+  $('#convResult').hidden = true;
+  $('#convBar').hidden = false;
+  $('#convBar div').style.width = '0%';
+  convStatus(`Uploading <b>${esc(file.name)}</b>…`);
+  let r, res;
+  try {
+    r = await fetch('/api/convert?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+    res = await r.json();
+  } catch {
+    $('#convBar').hidden = true;
+    return convStatus('Could not reach the converter – run "Start Piano Practice.bat" again.', 'err');
+  }
+  if (!r.ok) { $('#convBar').hidden = true; return convStatus(esc(res.error), 'err'); }
+  const id = convJob = res.id, started = Date.now();
+  const poll = async () => {
+    if (convJob !== id) return;            // a newer conversion took over
+    let j = null;
+    try { j = await (await fetch('/api/convert/' + id, { cache: 'no-store' })).json(); } catch {}
+    if (!j) return setTimeout(poll, 2000);
+    if (j.state === 'error') { $('#convBar').hidden = true; return convStatus('Conversion failed: ' + esc(j.error), 'err'); }
+    if (j.state === 'done') return showResult(id, j);
+    $('#convBar div').style.width = j.progress + '%';
+    convStatus(j.state === 'queued' ? 'Waiting for the previous conversion to finish…'
+      : `Listening to <b>${esc(file.name)}</b> and writing down the notes… ${j.progress}% · ${fmtTime(Date.now() - started)}`);
+    setTimeout(poll, 1000);
+  };
+  poll();
+}
+
+// A note keeps sounding after its key is released while the pedal is down
+function pedalIntervals(moves) {
+  const out = [];
+  let downAt = null;
+  for (const p of moves) {
+    if (p.down && downAt === null) downAt = p.t;
+    else if (!p.down && downAt !== null) { out.push([downAt, p.t]); downAt = null; }
+  }
+  return out;
+}
+const sustainedEnd = (end, iv) => { const i = iv.find(([a, b]) => a <= end && end < b); return i ? i[1] : end; };
+
+// The converter sends every note it heard with a 0-1 score for how likely it is to be real (notes.json).
+// The clean-up slider hides notes below a cut-off; its middle is the converter's recommended cut-off.
+let convAll = [], convPedal = null, convThreshold = 0.5;
+async function showResult(id, j) {
+  let data = null;
+  try {
+    const r = await fetch(`/api/convert/${id}/notes.json`, { cache: 'no-store' });
+    if (r.ok) data = await r.json();
+  } catch {}
+  if (data) {
+    convPedal = data.pedal;
+    convThreshold = data.threshold;
+    convAll = data.notes.map(([note, t, off, vel, left, score]) =>
+      ({ note, t, len: off - t, vel, hand: left ? 'left' : 'right', score, end: sustainedEnd(off, data.pedal) }));
+  } else {                       // a conversion made before scores existed: keep every note
+    const tracks = parseMidi(await (await fetch(`/api/convert/${id}/result.mid`, { cache: 'no-store' })).arrayBuffer());
+    const iv = pedalIntervals(tracks.flatMap(t => t.pedal).sort((a, b) => a.t - b.t));
+    convPedal = null;
+    convAll = tracks.flatMap(tr => tr.notes.map(n => ({ ...n, hand: /left/i.test(tr.name) ? 'left' : 'right', score: 1, end: sustainedEnd(n.t + n.len, iv) })));
+  }
+  convAll.sort((a, b) => a.t - b.t);
+  convDur = Math.max(...convAll.map(n => n.end));
+  $('#cleanupRow').hidden = !data;
+  $('#cleanup').value = 50;
+  applyCleanup();
+  $('#convName').value = j.name;
+  $('#saveMsg').innerHTML = '';
+  $('#practiseBtn').hidden = true;
+  savedFile = null;
+  preview.from = 0;
+  $('#convBar').hidden = true;
+  const tuned = data && data.tuning_cents ? ` (The recording was tuned ${Math.abs(data.tuning_cents)}% of a key ${data.tuning_cents > 0 ? 'high' : 'low'}, so it was nudged onto the keys first.)` : '';
+  convStatus('✅ Done! Listen back below, then save it to your songs.' + tuned, 'ok');
+  $('#convResult').hidden = false;
+  drawRoll();
+}
+
+function cleanupCutoff() {
+  const v = +$('#cleanup').value;
+  return v <= 50 ? convThreshold * v / 50 : convThreshold + (0.97 - convThreshold) * (v - 50) / 50;
+}
+function applyCleanup() {
+  const cut = cleanupCutoff();
+  for (const n of convAll) n.removed = n.score < cut;
+  convNotes = convAll.filter(n => !n.removed);
+  const right = convNotes.filter(n => n.hand === 'right').length, removed = convAll.length - convNotes.length;
+  $('#convInfo').textContent = `${right} right-hand notes · ${convNotes.length - right} left-hand notes · ${fmtTime(convDur * 1000)}`;
+  $('#cleanInfo').textContent = removed ? `${removed} likely extra note${removed === 1 ? '' : 's'} removed` : 'nothing removed';
+}
+
+// Writes a two-track MIDI file (right hand, left hand + pedal) at 120 bpm, so one beat is half a second
+function buildMidi(notes, pedal) {
+  const TPB = 480, tick = s => Math.max(0, Math.round(s * TPB * 2));
+  const u32 = n => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
+  const track = (name, events) => {
+    events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);     // releases before presses at the same moment
+    const b = [0, 0xff, 0x03, name.length, ...[...name].map(c => c.charCodeAt(0))];
+    let last = 0;
+    for (const [t, , msg] of events) { b.push(...vlq(t - last), ...msg); last = t; }
+    b.push(0, 0xff, 0x2f, 0);
+    return [0x4d, 0x54, 0x72, 0x6b, ...u32(b.length), ...b];
+  };
+  const hand = h => notes.filter(n => n.hand === h).flatMap(n => [
+    [tick(n.t), 1, [0x90, n.note, Math.max(1, Math.min(127, Math.round(n.vel)))]],
+    [tick(n.t + Math.max(n.len, 0.03)), 0, [0x80, n.note, 0]]]);
+  const ped = pedal.flatMap(([a, b]) => [[tick(a), 1, [0xb0, 64, 127]], [tick(b), 0, [0xb0, 64, 0]]]);
+  const tempo = [0x4d, 0x54, 0x72, 0x6b, ...u32(11), 0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xff, 0x2f, 0];
+  return new Uint8Array([0x4d, 0x54, 0x68, 0x64, ...u32(6), 0, 1, 0, 3, TPB >> 8, TPB & 255,
+    ...tempo, ...track('Right hand', hand('right')), ...track('Left hand', hand('left').concat(ped))]);
+}
+
+const handOn = n => { const v = $('#previewHands').value; return v === 'both' || v === n.hand; };
+const previewTime = () => preview.playing ? preview.from + (actx.currentTime - preview.start) : preview.from;
+
+function drawRoll() {
+  const c = $('#roll');
+  if ($('#convResult').hidden || !convAll.length) return;
+  const w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  let lo = 127, hi = 0;
+  for (const n of convAll) { lo = Math.min(lo, n.note); hi = Math.max(hi, n.note); }
+  lo -= 2; hi += 2;
+  const rowH = h / (hi - lo + 1), y = p => h - (p - lo + 1) * rowH, x = t => t / convDur * w;
+  g.fillStyle = '#ffffff22';
+  g.fillRect(0, y(60) + rowH / 2, w, 1);                      // middle C
+  if ($('#showRemoved').checked) {
+    g.fillStyle = '#ff4d4d';
+    g.globalAlpha = 0.4;
+    for (const n of convAll) if (n.removed) g.fillRect(x(n.t), y(n.note), Math.max(1.5, x(n.len)), Math.max(1.5, rowH - 0.5));
+  }
+  const now = previewTime();
+  for (const n of convNotes) {
+    g.globalAlpha = handOn(n) ? 1 : 0.2;
+    g.fillStyle = preview.playing && n.t <= now && now < n.t + n.len ? '#ffffff' : n.hand === 'left' ? '#f5a623' : '#4da3ff';
+    g.fillRect(x(n.t), y(n.note), Math.max(1.5, x(n.len)), Math.max(1.5, rowH - 0.5));
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = '#ff4d4d';
+  g.fillRect(x(now), 0, 2, h);
+}
+
+function scheduleNote(n, vel, when, dur) {
+  const v = playPiano(n, vel, when);
+  releasePiano(v, when + Math.max(dur, 0.05));
+  preview.sources.push(v);
+  v.src.onended = () => { const i = preview.sources.indexOf(v); if (i >= 0) preview.sources.splice(i, 1); };
+}
+
+function playPreview() {
+  if (preview.playing) return stopPreview(true);
+  actx.resume();
+  if (preview.from >= convDur) preview.from = 0;
+  preview.playing = true;
+  preview.start = actx.currentTime + 0.1;
+  preview.idx = convNotes.findIndex(n => n.t >= preview.from);
+  if (preview.idx < 0) preview.idx = convNotes.length;
+  $('#previewBtn').textContent = '■ Stop';
+  // Notes are queued a little ahead on the audio clock so timing stays exact. A timer (not the drawing
+  // loop) does the queuing, so playback carries on when Chrome is in the background; Chrome slows
+  // background timers to about once a second, hence the 1.5 s lookahead.
+  const schedule = () => {
+    const now = previewTime();
+    while (preview.idx < convNotes.length && convNotes[preview.idx].t < now + 1.5) {
+      const n = convNotes[preview.idx++];
+      if (handOn(n)) scheduleNote(n.note, n.vel, preview.start + (n.t - preview.from), n.end - n.t);
+    }
+    if (now > convDur + 0.5) { stopPreview(); preview.from = 0; drawRoll(); }
+  };
+  const draw = () => {
+    if (!preview.playing) return;
+    drawRoll();
+    preview.raf = requestAnimationFrame(draw);
+  };
+  schedule();
+  preview.timer = setInterval(schedule, 100);
+  draw();
+}
+function stopPreview(keepPlace) {
+  if (!preview.playing) return;
+  const at = previewTime();
+  preview.playing = false;
+  clearInterval(preview.timer);
+  cancelAnimationFrame(preview.raf);
+  preview.sources.forEach(v => releasePiano(v));
+  preview.sources = [];
+  preview.from = keepPlace ? Math.max(0, at) : 0;
+  $('#previewBtn').textContent = '▶ Play';
+  drawRoll();
+}
+function seekPreview(t) {
+  const wasPlaying = preview.playing;
+  stopPreview();
+  preview.from = Math.max(0, Math.min(convDur, t));
+  if (wasPlaying) playPreview(); else drawRoll();
+}
+
+async function saveConverted(overwrite) {
+  const name = $('#convName').value.trim() || 'Untitled';
+  let r, res;
+  try {
+    // save the song as cleaned up on screen; older conversions without scores save the converter's own file
+    const body = convPedal ? buildMidi(convNotes, convPedal) : undefined;
+    r = await fetch(`/api/save?job=${convJob}&name=${encodeURIComponent(name)}${overwrite ? '&overwrite=1' : ''}`, { method: 'POST', body });
+    res = await r.json();
+  } catch {
+    return $('#saveMsg').innerHTML = '<span class="err">Could not reach the converter – run "Start Piano Practice.bat" again.</span>';
+  }
+  if (r.status === 409) {
+    if (confirm(`"${res.file}" is already in your songs. Replace it?`)) saveConverted(true);
+    return;
+  }
+  if (!r.ok) return $('#saveMsg').innerHTML = `<span class="err">${esc(res.error)}</span>`;
+  savedFile = res.file;
+  $('#saveMsg').innerHTML = `<span class="ok">Saved as <b>${esc(res.file)}</b> in your songs folder.</span>`;
+  $('#practiseBtn').hidden = false;
+  await scanSongsFolder();
+}
+
+// ---------- wiring ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('#drop').onclick = () => $('#audioIn').click();
+$('#audioIn').onchange = e => { if (e.target.files[0]) startConvert(e.target.files[0]); e.target.value = ''; };
+$('#drop').ondragover = e => { e.preventDefault(); $('#drop').classList.add('over'); };
+$('#drop').ondragleave = () => $('#drop').classList.remove('over');
+$('#drop').ondrop = e => { e.preventDefault(); $('#drop').classList.remove('over'); if (e.dataTransfer.files[0]) startConvert(e.dataTransfer.files[0]); };
+// a file dropped anywhere else would make Chrome open it instead of the app
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
+$('#previewBtn').onclick = playPreview;
+$('#previewHands').onchange = () => { if (preview.playing) seekPreview(previewTime()); else drawRoll(); };
+$('#cleanup').oninput = () => { applyCleanup(); if (preview.playing) seekPreview(previewTime()); else drawRoll(); };
+$('#showRemoved').onchange = drawRoll;
+$('#roll').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); seekPreview((e.clientX - r.left) / r.width * convDur); };
+$('#saveBtn').onclick = () => saveConverted(false);
+$('#practiseBtn').onclick = () => { showTab('practiceTab'); const v = 'lib:' + savedFile; $('#songSel').value = v; selectSong(v); };
+window.addEventListener('resize', drawRoll);
+$('#songSel').innerHTML = '<optgroup label="Built-in">' + SONGS.map((s, i) => `<option value="${i}">${s.name}</option>`).join('') + '</optgroup>';
+function selectSong(v) {
+  if (v === 'file') return buildFromTracks();
+  store.set('song', v);
+  songKey = v.startsWith('lib:') ? v : 'builtin:' + SONGS[v].name;
+  if (v.startsWith('lib:')) return loadLibrarySong(v.slice(4));
+  $('#trackPanel').hidden = true;
+  const s = SONGS[v], st = parseSong(s.src, s.bpm);
+  // built-in songs are one track; in the two-hand ones the notes below middle C are the left hand
+  setSteps(st, st.flatMap(x => x.notes.map(n => ({ note: n, t: x.t, len: x.len * 0.9, hand: s.hands && n < 60 ? 'left' : 'right' }))));
+}
+$('#songSel').onchange = e => selectSong(e.target.value);
+$('#inputSel').onchange = e => attach(e.target.value);
+$('#loadBtn').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; };
+$('#tracks').onchange = buildFromTracks;
+$('#listenBtn').onclick = listen;
+$('#backBtn').onclick = () => { stopListen(); advance(-1); };
+$('#skipBtn').onclick = () => { stopListen(); advance(1); };
+$('#restartBtn').onclick = restart;
+$('#hearOnPc').onchange = e => {
+  store.set('hearOnPc', e.target.checked ? '1' : '');
+  allSoundOff();
+  if (e.target.checked) actx.resume();
+  // the piano doesn't pass demo notes back to the computer, so the demo follows this box too
+  refreshOutputs();
+};
+$('#strict').value = store.get('strict') || 'most';
+$('#strict').onchange = e => store.set('strict', e.target.value);
+$('#hearOnPc').checked = !!store.get('hearOnPc');
+$('#ledStrip').checked = !!store.get('ledStrip');
+$('#ledReset').hidden = !$('#ledStrip').checked;
+// 🔄 wipes the strip and sends the current keys again (for when some lights get stuck)
+$('#ledReset').onclick = () => { if ($('#ledStrip').checked) resetLeds(); };
+$('#ledStrip').onchange = e => {
+  store.set('ledStrip', e.target.checked ? '1' : '');
+  $('#ledReset').hidden = !e.target.checked;
+  $('#ledState').textContent = '';
+  if (e.target.checked) resetLeds(); else clearLeds();
+};
+// turn the strip off when the page is closed or reloaded
+window.addEventListener('pagehide', () => { if ($('#ledStrip').checked) navigator.sendBeacon(LED_HOST + '/clear', '{}'); });
+$('#volume').oninput = e => { setVolume(+e.target.value); store.set('volume', e.target.value); };
+setVolume(+(store.get('volume') || 200));
+setTone(store.get('pianoSound'));
+$('#tone').onchange = e => { setTone(e.target.value); store.set('pianoSound', e.target.value); };
+$('#sustainBtn').onclick = toggleSustain;
+
+// Chrome keeps audio off until the page is clicked once; make that obvious
+const showSoundBtn = () => { $('#soundBtn').hidden = actx.state === 'running'; };
+actx.onstatechange = showSoundBtn;
+document.addEventListener('pointerdown', () => actx.resume(), true);
+document.addEventListener('keydown', () => actx.resume(), true);
+showSoundBtn();
+$('#tempo').oninput = e => { $('#tempoVal').textContent = e.target.value + '%'; store.set('tempo', e.target.value); };
+$('#seek').oninput = e => goTo(+e.target.value);
+$('#loopA').onclick = () => {
+  if (!steps.length || idx >= steps.length) return;
+  const here = steps[idx].t;
+  setLoop(here, loop && loop.to > here ? loop.to : steps[steps.length - 1].t);
+};
+$('#loopB').onclick = () => {
+  if (!steps.length) return;
+  const here = steps[Math.min(idx, steps.length - 1)].t;
+  setLoop(loop && loop.from < here ? loop.from : 0, here);
+  goTo(stepAt(loop.from));          // back to the start of the loop, ready to play it
+};
+$('#loopClear').onclick = () => setLoop(null);
+// scrolling over the falling notes moves through the song: down = forwards, up = backwards
+let wheelSum = 0;
+$('#fall').addEventListener('wheel', e => {
+  e.preventDefault();
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) < 40) return;
+  goTo(idx + Math.sign(wheelSum) * Math.max(1, Math.round(Math.abs(wheelSum) / 100)));
+  wheelSum = 0;
+}, { passive: false });
+
+const COMPUTER_KEYS = 'awsedftgyhujk';      // C4..C5 like a piano row
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === 'SELECT' || e.target.type === 'text') return;
+  if ($('#practiceTab').hidden) return;
+  const i = COMPUTER_KEYS.indexOf(e.key.toLowerCase());
+  if (i >= 0) return noteOn(60 + i, true);
+  if (e.key === 'ArrowLeft') { stopListen(); advance(-1); }
+  else if (e.key === 'ArrowRight') { stopListen(); advance(1); }
+  else if (e.key === 'PageDown') { e.preventDefault(); goTo(idx + 10); }
+  else if (e.key === 'PageUp') { e.preventDefault(); goTo(idx - 10); }
+  else if (e.key === 'Home') { e.preventDefault(); goTo(loop ? stepAt(loop.from) : 0); }
+  else if (e.key === ' ') { e.preventDefault(); listen(); }
+  else if (e.key.toLowerCase() === 'p') toggleSustain();
+});
+document.addEventListener('keyup', e => {
+  const i = COMPUTER_KEYS.indexOf(e.key.toLowerCase());
+  if (i >= 0) noteOff(60 + i, true);
+});
+
+const savedTempo = store.get('tempo');
+if (savedTempo) { $('#tempo').value = savedTempo; $('#tempoVal').textContent = savedTempo + '%'; }
+scanSongsFolder().then(() => {
+  const saved = store.get('song');
+  $('#songSel').value = saved && [...$('#songSel').options].some(o => o.value === saved) ? saved : '0';
+  selectSong($('#songSel').value);
+});
+// pick up files added to the songs folder while the app is open
+window.addEventListener('focus', scanSongsFolder);
+refreshOutputs();
+loadSamples();
+initMidi();
+</script>
+</body>
+</html>

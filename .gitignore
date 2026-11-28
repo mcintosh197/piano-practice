@@ -1,0 +1,26 @@
+# Python install for the converter (rebuild it with requirements-converter.txt).
+# Only the small trained clean-up filter is kept; the big model file is downloaded separately.
+converter-env/*
+!converter-env/model/
+converter-env/model/*
+!converter-env/model/cleanup.joblib
+
+# Recordings people convert, and Python caches
+converter-work/
+__pycache__/
+*.pyc
+
+# Local tool settings
+.claude/
+
+# Presentation files (not part of the app)
+Last Thursday*
+
+# Songs: only the out-of-copyright classical pieces are shared. Add your own MIDI files locally.
+songs/*
+!songs/Put MIDI files here.txt
+!songs/Clair de lune - Debussy.mid
+!songs/Fur Elise - Beethoven.mid
+!songs/Moonlight Sonata (1st movement) - Beethoven.mid
+!songs/Nocturne Op. 9 No. 2 - Chopin.mid
+!songs/gymnopedie-no-1-satie.mid
