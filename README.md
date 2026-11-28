@@ -31,15 +31,17 @@ python -m venv converter-env
 converter-env\Scripts\python.exe -m pip install -r requirements-converter.txt
 ```
 
-Then get the transcription model. It is 172 MB, too big for GitHub.
+Then download the transcription model. It is 172 MB, too big for GitHub, so it comes from Zenodo:
 
 ```powershell
-converter-env\Scripts\python.exe -c "from piano_transcription_inference import PianoTranscription; PianoTranscription(device='cpu')"
+curl.exe -L -o converter-env\model\piano_transcription.pth "https://zenodo.org/record/4034264/files/CRNN_note_F1%3D0.9677_pedal_F1%3D0.9186.pth?download=1"
 ```
 
-That downloads it into `piano_transcription_inference_data` in your home folder. Copy the `.pth` file from there to `converter-env\model\piano_transcription.pth`. The small clean-up filter (`converter-env/model/cleanup.joblib`) is already in the repo.
+The small clean-up filter (`converter-env/model/cleanup.joblib`) is already in the repo. Restart the server (run `Start Piano Practice.bat` again), then use the Converter tab: upload an MP3, WAV, FLAC or OGG of a piano recording and practise the result. It runs on the CPU, so a long recording can take a while; a progress bar shows how far it is.
 
 ## LED strip on a Raspberry Pi (optional)
+
+The app works fully without this. The 💡 LED box is off by default, so nothing tries to reach a Pi. You can add a strip any time later.
 
 Built with a Raspberry Pi 4, a 5 V WS2812B strip (144 LEDs/m) and a separate 5 V 6 A supply.
 
@@ -81,7 +83,7 @@ Notes:
    ```
 3. Reload the page.
 
-Turn the lights on with the 💡 box. Press 🔄 to reset them if some get stuck.
+Turn the lights on with the 💡 LED box. Press 🔄 to reset them if some get stuck.
 
 ## Making your own version
 

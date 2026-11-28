@@ -106,9 +106,9 @@ input[type=text]{background:#0e1015;color:var(--text);border:1px solid var(--bor
       <option value="warm">Warm &amp; soft</option><option value="bright">Bright concert grand</option></select></label>
     <label>🔊 Volume <input id="volume" type="range" min="0" max="1000" step="10" value="200"> <span id="volumeVal">200%</span></label>
     <button id="sustainBtn" title="Lets each note ring on and fade gently after you lift the key (shortcut: P)">Sustain pedal: Off</button>
-    <!-- LED strip over the piano (Raspberry Pi). Kept to just an emoji on purpose: it's a surprise in demos.
+    <!-- LED strip over the piano (Raspberry Pi, see pi/ and the README).
          Play now: blue = right hand, red = left · dark once played · "coming next" lights switched off (LED_SHOW_NEXT) -->
-    <label><input id="ledStrip" type="checkbox"> 💡 <span id="ledState"></span></label>
+    <label title="Light up the keys with an LED strip driven by a Raspberry Pi (see README)"><input id="ledStrip" type="checkbox"> 💡 LED <span id="ledState"></span></label>
     <button id="ledReset" type="button" title="Reset the lights" hidden>🔄</button>
   </div>
   <div id="trackPanel" class="panel" hidden>
