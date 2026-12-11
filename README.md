@@ -1,5 +1,8 @@
 # Piano Practice
 
+https://github.com/user-attachments/assets/6c8045e9-0516-41b3-a5be-8b33a8d15784
+
+
 A piano practice app that runs in Chrome and talks to a digital piano over USB MIDI. It shows you which key to press next and waits until you play it. It can also light up the keys with an LED strip driven by a Raspberry Pi.
 
 Parts:
